@@ -21,7 +21,7 @@ class LoginViewModel(
     fun login(cpf: String, password: String) {
         if (cpf.isBlank() || password.isBlank()) {
             _uiState.value = LoginUiState(
-                snackbarMessage = "id ou senha inválidos",
+                snackbarMessage = "Cpf ou senha inválidos",
                 isLoggedIn = false
             )
             return
@@ -36,7 +36,7 @@ class LoginViewModel(
             )
         } else {
             _uiState.value = LoginUiState(
-                snackbarMessage = "id ou senha inválidos",
+                snackbarMessage = "Cpf ou senha inválidos",
                 isLoggedIn = false
             )
         }
