@@ -7,10 +7,21 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import br.com.myapplication.data.repository.UserRepository
+import br.com.myapplication.ui.home.HomeScreen
+import br.com.myapplication.ui.login.LoginScreen
+import br.com.myapplication.ui.login.LoginViewModel
+import br.com.myapplication.ui.register.RegisterScreen
+import br.com.myapplication.ui.register.RegisterViewModel
 import br.com.myapplication.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
@@ -19,29 +30,86 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                val userRepository = remember { UserRepository() }
+                val loginViewModel = remember { LoginViewModel(userRepository) }
+                val registerViewModel = remember { RegisterViewModel(userRepository) }
+
+                val loginUiState by loginViewModel.uiState.collectAsState()
+                val registerUiState by registerViewModel.uiState.collectAsState()
+
+                val snackbarHostState = remember { SnackbarHostState() }
+                var currentScreen by remember { mutableStateOf("login") }
+
+                LaunchedEffect(loginUiState.snackbarMessage) {
+                    loginUiState.snackbarMessage?.let { message ->
+                        snackbarHostState.showSnackbar(message)
+                        loginViewModel.clearSnackbarMessage()
+                    }
+                }
+
+                LaunchedEffect(loginUiState.isLoggedIn) {
+                    if (loginUiState.isLoggedIn) {
+                        currentScreen = "home"
+                    }
+                }
+
+                LaunchedEffect(registerUiState.snackbarMessage) {
+                    registerUiState.snackbarMessage?.let { message ->
+                        snackbarHostState.showSnackbar(message)
+                        registerViewModel.clearSnackbarMessage()
+                    }
+                }
+
+                LaunchedEffect(registerUiState.isSuccess) {
+                    if (registerUiState.isSuccess) {
+                        currentScreen = "login"
+                    }
+                }
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+                ) { innerPadding ->
+                    when (currentScreen) {
+                        "login" -> {
+                            LoginScreen(
+                                onLoginClick = { cpf, password ->
+                                    loginViewModel.login(cpf, password)
+                                },
+                                onNavigateToRegister = {
+                                    currentScreen = "register"
+                                },
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
+                        "register" -> {
+                            RegisterScreen(
+                                onRegisterClick = { cpf, email, username, password, confirmPassword ->
+                                    registerViewModel.register(
+                                        cpf = cpf,
+                                        email = email,
+                                        username = username,
+                                        password = password,
+                                        confirmPassword = confirmPassword
+                                    )
+                                },
+                                onNavigateToLogin = {
+                                    currentScreen = "login"
+                                },
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
+                        "home" -> {
+                            HomeScreen(
+                                onLogoutClick = {
+                                    currentScreen = "login"
+                                },
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    MyApplicationTheme {
-        Greeting("Android")
     }
 }
